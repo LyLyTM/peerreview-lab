@@ -134,3 +134,94 @@ def quota_census(miss, quotas=(F(1, 5), F(1, 4), F(3, 10), F(8, 25), F(2, 5))):
     """Precision at toy acceptance quotas for a given miss rate; the
     abstract does not state the acceptance quota behind 21.4%/26.2%."""
     return {q: precision(miss, quota=q) for q in quotas}
+
+
+# --- v0.2: binormal signal, Spearman-Brown inversion, quota floors ---
+from statistics import NormalDist as _ND
+
+_NORM = _ND()
+
+
+def false_positive_rate(miss, quota=TOP_RATING, prevalence=TOP_CITE):
+    """Exact FPR implied by a miss rate at a given quota: the selected
+    quota is prevalence*capture true positives plus the rest false."""
+    return (quota - prevalence * capture(miss)) / (1 - prevalence)
+
+
+def binormal_dprime(miss, quota=TOP_RATING, prevalence=TOP_CITE):
+    """Toy equal-variance binormal signal strength d' of the rating
+    score (top-cited vs rest) implied by one (miss, quota) point."""
+    fpr = float(false_positive_rate(miss, quota, prevalence))
+    return _NORM.inv_cdf(1 - fpr) - _NORM.inv_cdf(float(miss))
+
+
+def binormal_auroc(miss, quota=TOP_RATING, prevalence=TOP_CITE):
+    return _NORM.cdf(binormal_dprime(miss, quota, prevalence) / math.sqrt(2))
+
+
+def miss_at_dprime(d, quota=TOP_RATING, prevalence=TOP_CITE):
+    """Inverse of binormal_dprime: miss rate at fixed quota for signal
+    strength d (fixed point on capture)."""
+    cap = 0.5
+    for _ in range(100):
+        fpr = (float(quota) - float(prevalence) * cap) / (1 - float(prevalence))
+        t = _NORM.inv_cdf(1 - fpr)
+        cap = 1 - _NORM.cdf(t - d)
+    return 1 - cap
+
+
+def spearman_brown(k, r):
+    """Reliability of the mean of k reviewers with single-reviewer
+    reliability r."""
+    return k * r / (1 + (k - 1) * r)
+
+
+def implied_single_reviewer_r(miss_now, miss_floor, k_now=3):
+    """Toy inversion: if d' grows like sqrt(reliability) and the floor
+    is the k->infinity limit, the two miss rates imply R(k_now) and
+    hence the single-reviewer reliability r."""
+    ratio = binormal_dprime(miss_now) / binormal_dprime(miss_floor)
+    rel = ratio * ratio
+    return rel / (k_now - (k_now - 1) * rel)
+
+
+def sb_miss_curve(k, miss_now, miss_floor, k_now=3):
+    """Toy miss(k) under Spearman-Brown signal growth anchored at
+    miss(k_now)=miss_now and miss(inf)=miss_floor."""
+    r = implied_single_reviewer_r(miss_now, miss_floor, k_now)
+    d_inf = binormal_dprime(miss_floor)
+    return miss_at_dprime(d_inf * math.sqrt(spearman_brown(k, r)))
+
+
+def min_quota_for_miss(miss, prevalence=TOP_CITE):
+    """Exact smallest selection quota that can achieve this miss rate:
+    captured top-cited papers alone fill prevalence*capture of all
+    submissions, so any smaller quota makes the miss rate impossible."""
+    return prevalence * capture(miss)
+
+
+def max_capture_at_quota(quota, prevalence=TOP_CITE):
+    return min(F(1), quota / prevalence)
+
+
+def pareto_top_share(alpha, p=TOP_CITE):
+    """Toy Pareto citation concentration: share of all citations held
+    by the top-p fraction if citations ~ Pareto(alpha). The abstract
+    gives only the mean, so this is a scenario table, not a fit."""
+    return float(p) ** ((alpha - 1) / alpha)
+
+
+def weakness_singleton_share_independent(k_now=3):
+    """Under the independent-spotting toy anchored at 39.2% raised,
+    the share of raised weaknesses seen by exactly one reviewer.
+    Most-singleton is already predicted by independence."""
+    p = 1 - float(WEAKNESS_MISSED) ** (1.0 / k_now)
+    return k_now * p * (1 - p) ** (k_now - 1) / float(weakness_raised())
+
+
+def reviews_per_extra_top_paper(gain_pp):
+    """Toy workload: one extra reviewer on every submission costs
+    N_SUBMISSIONS reviews; at a miss reduction of gain_pp (Fraction of
+    the top-cited group) it captures gain_pp*top_cited_count extra
+    top-cited papers."""
+    return F(N_SUBMISSIONS) / (gain_pp * top_cited_count())

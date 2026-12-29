@@ -67,6 +67,43 @@ bản đồ chơi ghi rõ.
   nói hầu hết điểm yếu khớp được chỉ một reviewer thấy, tức thực tế
   gần đầu rời nhau — ngược hẳn bài toán chọn bài, ở đó reviewer thêm
   gần như bão hoà. Cùng một reviewer thứ tư, hai bài toán, hai đáp án.
+- **Tín hiệu binormal + Spearman–Brown (v0.2)**: ở quota 20%, FPR hàm
+  ý là 16,08/16,41% (rating hiện tại) và 14,46/14,84% (vô hạn
+  reviewer). Đồ chơi binormal phương sai bằng nhau cho d′ =
+  1,1245/1,0354 hiện tại và 1,5816/1,4665 ở giới hạn vô hạn, AUROC
+  tương ứng 0,7867/0,7680 và 0,8683/0,8501 — tín hiệu thật nhưng xa
+  hoàn hảo ngay cả khi hết nhiễu reviewer. Nếu d′ tăng theo
+  √(reliability) kiểu Spearman–Brown (mô hình abstract nêu tên), hai
+  đầu khoảng ghép cặp cùng suy ngược ra reliability một reviewer
+  r ≈ 0,254/0,249 — gần như đúng 1/4 ở cả hai ghép cặp, reliability
+  của trung bình 3 reviewer R₃ ≈ 0,50. Đường cong SB: k=1 sót
+  55,76/57,97%, k=4 sót 42,14/45,28% (lợi ích reviewer thứ tư chỉ
+  2,56/2,42 điểm, bi quan hơn đồ chơi 1/k ở v0.1), k=10 còn
+  35,98/39,38%. Một reviewer đơn lẻ theo đồ chơi này vẫn hơn ngẫu
+  nhiên (sót 80%) rất nhiều; phần mất mát chủ yếu là nhiễu lấy trung
+  bình chưa hết cộng trần tín hiệu.
+- **Sàn quota chính xác (v0.2)**: sót 21,4% của quyết định thật cần
+  quota accept ≥ 7,86% và sót 26,2% cần ≥ 7,38% — riêng bài top-trích
+  -dẫn bắt được đã chiếm chừng đó tổng số bài nộp, nên quota thật
+  không thể nhỏ hơn; ngược lại quota 5% bắt tối đa 50% nhóm top dù
+  rating hoàn hảo.
+- **Tập trung trích dẫn Pareto đồ chơi (v0.2)**: abstract chỉ cho
+  trung bình 45,94 nên không suy ra được độ tập trung; bảng kịch bản
+  α = 1,2/1,5/2/2,5/3 cho top-10% giữ 68,13/46,42/31,62/25,12/21,54%
+  tổng trích dẫn.
+- **Singleton không chứng minh rời nhau (v0.2, sửa nuance v0.1)**:
+  mô hình độc lập neo tại 39,2% nêu được đã dự đoán 83,94% điểm yếu
+  nêu được chỉ một reviewer thấy — "hầu hết singleton" là hệ quả của
+  độc lập khi p mỗi người thấp (~15,3%), không cần gần cực rời nhau
+  (100%). Lợi ích reviewer thứ tư cho điểm yếu vì thế gần mốc độc lập
+  48,49% hơn là mốc rời 52,27%, trừ khi toàn văn cho tỉ lệ singleton
+  cao hơn hẳn 84%.
+- **Chi phí reviewer thứ tư (v0.2)**: thêm một reviewer cho mọi bài
+  là 8.915 lượt review; với lợi ích SB 2,56/2,42 điểm trên nhóm
+  891,5 bài top-trích-dẫn, đó là ~391/414 lượt review thêm cho mỗi
+  bài top-trích-dẫn bắt thêm được — trong khi cùng reviewer đó nâng
+  phát hiện điểm yếu từ 39,2% lên ~48,5% (độc lập). Giá trị biên của
+  reviewer nằm ở điểm yếu, không ở chọn bài.
 - **Nhiễu lấy mẫu đồ chơi**: Wilson n=892 cho sót rating
   [41,47%; 47,98%] và [44,44%; 50,98%] chồng nhau nhiều — khoảng
   44,7–47,7% theo năm nằm trong nhiễu của một năm đơn lẻ.
@@ -85,6 +122,6 @@ Thư viện chuẩn thuần, số học chính xác bằng `fractions.Fraction`.
 Chỉ abstract; không tái lập liên kết dữ liệu ICLR/trích dẫn, mô hình
 Spearman–Brown, hay khớp điểm yếu của bài gốc. Đường cong miss(k), quota
 accept, mô hình hợp nhất điểm yếu và Wilson đều là đồ chơi ghi rõ giả
-định. v0.2 dự kiến đọc toàn văn: số reviewer mỗi bài, quota từng năm,
+định. v0.3 dự kiến đọc toàn văn: số reviewer mỗi bài, quota từng năm,
 ghép cặp khoảng theo năm, tổng số điểm yếu và phân phối số reviewer
 thấy mỗi điểm yếu.

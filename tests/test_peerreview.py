@@ -12,7 +12,11 @@ from peerreview_lab.core import (
     missed_count_range, capture, chance_miss, capture_lift, precision,
     odds_ratio, rounding_interval, unlimited_gain_bounds, toy_miss_curve,
     reviewers_within, weakness_raised, weakness_union_toy, wilson,
-    sample_size_two_proportions, quota_census,
+    sample_size_two_proportions, quota_census, false_positive_rate,
+    binormal_dprime, binormal_auroc, miss_at_dprime, spearman_brown,
+    implied_single_reviewer_r, sb_miss_curve, min_quota_for_miss,
+    max_capture_at_quota, pareto_top_share,
+    weakness_singleton_share_independent, reviews_per_extra_top_paper,
 )
 
 
@@ -132,6 +136,61 @@ class TestWilson(unittest.TestCase):
         lo, hi = wilson(MISS_DECISION, 892)
         self.assertTrue(0.18 < lo < 0.20)
         self.assertTrue(0.23 < hi < 0.25)
+
+
+
+class TestV02(unittest.TestCase):
+    def test_fpr_exact(self):
+        self.assertEqual(false_positive_rate(MISS_RATING_LO), F(1447, 9000))
+        self.assertEqual(false_positive_rate(MISS_UNLIMITED_LO), F(1301, 9000))
+
+    def test_binormal_roundtrip(self):
+        for m in (MISS_RATING_LO, MISS_RATING_HI, MISS_UNLIMITED_LO):
+            self.assertAlmostEqual(miss_at_dprime(binormal_dprime(m)),
+                                   float(m), places=6)
+
+    def test_dprime_and_auroc(self):
+        self.assertAlmostEqual(binormal_dprime(MISS_RATING_LO), 1.1245, places=3)
+        self.assertAlmostEqual(binormal_auroc(MISS_RATING_HI), 0.7680, places=3)
+        self.assertAlmostEqual(binormal_auroc(MISS_UNLIMITED_LO), 0.8683, places=3)
+
+    def test_implied_reliability_consistent(self):
+        r_lo = implied_single_reviewer_r(MISS_RATING_LO, MISS_UNLIMITED_LO)
+        r_hi = implied_single_reviewer_r(MISS_RATING_HI, MISS_UNLIMITED_HI)
+        self.assertAlmostEqual(r_lo, 0.2542, places=3)
+        self.assertAlmostEqual(r_hi, 0.2488, places=3)
+        self.assertLess(abs(r_lo - r_hi), 0.01)  # both pairings ~ r=1/4
+
+    def test_sb_curve_anchors_and_order(self):
+        vals = [sb_miss_curve(k, MISS_RATING_LO, MISS_UNLIMITED_LO)
+                for k in (1, 2, 3, 4, 6, 10)]
+        self.assertEqual(vals, sorted(vals, reverse=True))
+        self.assertAlmostEqual(vals[2], 0.447, places=6)
+        self.assertAlmostEqual(vals[3], 0.4214, places=3)
+        # Spearman-Brown toy is more pessimistic than the v0.1 1/k toy
+        self.assertGreater(vals[3],
+                           float(toy_miss_curve(4, MISS_RATING_LO,
+                                                MISS_UNLIMITED_LO)))
+
+    def test_quota_floors_exact(self):
+        self.assertEqual(min_quota_for_miss(MISS_DECISION), F(393, 5000))
+        self.assertEqual(min_quota_for_miss(MISS_MEAN), F(369, 5000))
+        self.assertEqual(max_capture_at_quota(F(1, 20)), F(1, 2))
+        self.assertEqual(max_capture_at_quota(F(1, 5)), F(1))
+
+    def test_pareto_share(self):
+        self.assertAlmostEqual(pareto_top_share(2.0), 0.3162, places=3)
+        self.assertGreater(pareto_top_share(1.2), pareto_top_share(3.0))
+
+    def test_singleton_already_mostly(self):
+        share = weakness_singleton_share_independent()
+        self.assertAlmostEqual(share, 0.8394, places=3)
+        self.assertGreater(share, 0.5)  # independence alone: mostly singleton
+
+    def test_reviews_per_extra(self):
+        self.assertEqual(reviews_per_extra_top_paper(F(1, 100)), F(1000))
+        self.assertAlmostEqual(float(reviews_per_extra_top_paper(F(256, 10000))),
+                               390.6, places=0)
 
 
 if __name__ == "__main__":
